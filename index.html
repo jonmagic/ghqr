@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub QR Code Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .input-group {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .qr-output {
+            margin-top: 30px;
+            text-align: center;
+            display: none;
+        }
+
+        .qr-output.visible {
+            display: block;
+        }
+
+        .qr-code {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            display: inline-block;
+            border: 2px solid #e0e0e0;
+        }
+
+        .qr-code img {
+            display: block;
+            width: 256px;
+            height: 256px;
+        }
+
+        .github-link {
+            margin-top: 15px;
+        }
+
+        .github-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+
+        .github-link a:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .error {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .error.visible {
+            display: block;
+        }
+
+        .download-btn {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            margin-top: 10px;
+            width: 100%;
+            padding: 10px;
+        }
+
+        .download-btn:hover {
+            background: #f8f8ff;
+        }
+
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+            font-size: 13px;
+            color: #999;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>GitHub QR Code</h1>
+        <p class="subtitle">Generate a QR code for your GitHub profile</p>
+
+        <div class="input-group">
+            <label for="username">GitHub Username</label>
+            <input
+                type="text"
+                id="username"
+                placeholder="Enter your GitHub username"
+                autocomplete="off"
+            >
+            <div class="error" id="error"></div>
+        </div>
+
+        <button onclick="generateQR()">Generate QR Code</button>
+
+        <div class="qr-output" id="qrOutput">
+            <div class="qr-code" id="qrCode"></div>
+            <div class="github-link">
+                <a id="githubLink" target="_blank">View on GitHub</a>
+            </div>
+            <button class="download-btn" onclick="downloadQR()">Download QR Code</button>
+        </div>
+
+        <div class="footer">
+            Brought to you by <a href="https://jonmagic.com" target="_blank">jonmagic</a>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        const usernameInput = document.getElementById('username');
+        const errorDiv = document.getElementById('error');
+        const qrOutput = document.getElementById('qrOutput');
+        const qrCode = document.getElementById('qrCode');
+        const githubLink = document.getElementById('githubLink');
+
+        // Allow Enter key to generate QR code
+        usernameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                generateQR();
+            }
+        });
+
+        function generateQR() {
+            const username = usernameInput.value.trim();
+            errorDiv.classList.remove('visible');
+            errorDiv.textContent = '';
+
+            if (!username) {
+                errorDiv.textContent = 'Please enter a GitHub username';
+                errorDiv.classList.add('visible');
+                qrOutput.classList.remove('visible');
+                return;
+            }
+
+            if (!/^[a-zA-Z0-9-]+$/.test(username)) {
+                errorDiv.textContent = 'Invalid GitHub username. Use only letters, numbers, and hyphens.';
+                errorDiv.classList.add('visible');
+                qrOutput.classList.remove('visible');
+                return;
+            }
+
+            const githubUrl = `https://github.com/${username}`;
+
+            // Clear previous QR code
+            qrCode.innerHTML = '';
+
+            // Generate new QR code
+            new QRCode(qrCode, {
+                text: githubUrl,
+                width: 256,
+                height: 256,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            // Update GitHub link
+            githubLink.href = githubUrl;
+            githubLink.textContent = `github.com/${username}`;
+
+            qrOutput.classList.add('visible');
+        }
+
+        function downloadQR() {
+            const canvas = qrCode.querySelector('canvas');
+            if (!canvas) return;
+
+            const link = document.createElement('a');
+            link.href = canvas.toDataURL('image/png');
+            link.download = `github-${usernameInput.value}.png`;
+            link.click();
+        }
+
+        // Focus input on page load
+        usernameInput.focus();
+    </script>
+</body>
+</html>
